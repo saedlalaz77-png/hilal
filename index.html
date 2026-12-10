@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hilal: crescent visibility</title>
+<meta name="claude:search" content="A crescent moon visibility calculator for Ramadan and Eid. Pick an evening to see whether the new moon (hilal) could be seen from towns in Kenya and East Africa, compared with Makkah, using the Yallop criterion.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap">
+<style>
+[lang=ar],#hijri,.hd{font-family:Amiri,'Traditional Arabic',serif}
+.hd{font-size:1.5rem}.hd small{font-family:system-ui,sans-serif}
+#hijri{font-size:1.4rem}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef1f8;--ink:#17213f;--soft:#586283;--line:#c9cfe0;--yes:#12714f;--maybe:#8a5a00;--no:#a23345}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101936;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101936;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.25rem}
+h1{font:600 2rem/1.15 Georgia,serif;margin:0 0 .25rem}
+p{color:var(--soft);margin:.25rem 0 1rem}
+label{display:block;margin:.75rem 0 .25rem}
+input,button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:.5rem;max-width:100%}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}.row input{width:8rem}
+article{border-top:1px solid var(--line);padding:.8rem 0}
+h2{font-size:1.1rem;margin:0}article p{margin:0;font-size:.9rem}
+.yes{color:var(--yes)}.maybe{color:var(--maybe)}.no{color:var(--no)}
+</style>
+</head>
+<body>
+<main>
+<h2>Suhur and iftar</h2>
+<p>Method: Fajr at 18°, iftar at sunset.</p>
+<label for="pl">Place</label><select id="pl" style="font:inherit;max-width:100%;padding:.5rem"></select>
+<label for="pd">Day</label><input type="date" id="pd">
+<label for="adj">Islamic date</label><select id="adj" style="font:inherit;max-width:100%;padding:.5rem"><option value="-1">One day after the Saudi calendar</option><option value="0">Same as the Saudi calendar</option></select>
+<div style="border:1px solid var(--line);border-radius:24px;padding:1rem .75rem;margin:1rem 0 1.5rem"><h2 id="town" style="text-align:center"></h2><div id="hijri" style="text-align:center;margin:.5rem 0 .75rem;font-weight:600"></div><div id="times"></div></div>
+<h1>Can we see the hilal?</h1>
+<p>Choose the evening you plan to look, usually the 29th of the Islamic month.</p>
+<label for="d">Evening</label>
+<input type="date" id="d" value="2027-02-06">
+<label>Add your own place (latitude, longitude)</label>
+<div class="row"><input id="la" inputmode="text" placeholder="-1.29" aria-label="Latitude"><input id="lo" inputmode="text" placeholder="36.82" aria-label="Longitude"><button id="add">Add place</button></div>
+<p id="msg" role="status"></p>
+<div id="out"></div>
+<h2>Duas for fasting</h2>
+<article><h2>Intention for the fast</h2><p>Make the intention in your heart before Fajr for the Ramadan fast. Many scholars say no spoken wording is required.</p></article>
+<article><h2>When breaking the fast</h2><div lang="ar" dir="rtl" style="font-size:1.4rem">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</div><p><i>Dhahaba ẓ-ẓama’u wabtallati l-‘urūqu wa thabata l-ajru in shā’ Allāh.</i></p><p>The thirst has gone, the veins are moistened and the reward is certain, if Allah wills. (Abu Dawud)</p></article>
+<p>Fajr uses 18° (Muslim World League). Suhur ends at Fajr. Check these against your local mosque timetable.</p>
+<p>Uses the Yallop (1997) visibility criterion. Times are East Africa Time (UTC+3). It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script>
+const places=[['Kitui',-1.37,38.01],['Nairobi',-1.29,36.82],['Mombasa',-4.04,39.67],['Lamu',-2.27,40.90],['Garissa',-0.45,39.65],['Mandera',3.94,41.86],['Kisumu',-0.09,34.77],['Dar es Salaam',-6.79,39.21],['Makkah, for comparison',21.42,39.83]];
+const $=id=>document.getElementById(id),R=Math.PI/180;
+const time=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'});
+function vec(body,t){const A=Astronomy;return A.RotateVector(A.Rotation_EQJ_EQD(t),A.GeoVector(body,t,true))}
+function check(date,lat,lon){
+  const A=Astronomy,obs=new A.Observer(lat,lon,0);
+  const noon=new Date(Date.parse(date+'T12:00:00Z')-lon/15*36e5);
+  const ss=A.SearchRiseSet('Sun',obs,-1,noon,1),ms=A.SearchRiseSet('Moon',obs,-1,noon,1);
+  if(!ss)return['no','No sunset here on this date',''];
+  const sun=ss.date,prev=A.SearchMoonPhase(0,sun,-35);
+  const age=prev?(sun-prev.date)/36e5:999;
+  if(age>360)return['no','Not possible: the new moon has not been born yet','Sunset '+time(sun)];
+  if(!ms||ms.date<=sun)return['no','Not possible: the moon sets before the sun','Sunset '+time(sun)];
+  const lag=ms.date-sun,t=A.MakeTime(new Date(+sun+lag*4/9));
+  const s=vec('Sun',t),m=vec('Moon',t),es=A.EquatorFromVector(s),em=A.EquatorFromVector(m);
+  const hs=A.Horizon(t,obs,es.ra,es.dec).altitude,mh=A.Horizon(t,obs,em.ra,em.dec),hm=mh.altitude;
+  const dir=`Face ${mh.azimuth.toFixed(0)}° on a compass (true north), about ${Math.max(0,hm).toFixed(0)}° above the horizon. `;
+  const arcv=hm-hs,arcl=A.AngleBetween(s,m);
+  const par=Math.asin(6378.14/(em.dist*149597870.7));
+  const sd=0.27245*par/R*60*(1+Math.sin(hm*R)*Math.sin(par));
+  const w=sd*(1-Math.cos(arcl*R));
+  const q=(arcv-(11.8371-6.3226*w+0.7319*w*w-0.1018*w*w*w))/10;
+  const v=q>0.216?['yes','Easily visible to the eye']:q>-0.014?['yes','Visible to the eye in very clear conditions']:q>-0.16?['maybe','May need binoculars to find it first']:q>-0.232?['maybe','Only with binoculars or a telescope']:['no','Not expected to be seen, even with a telescope'];
+  return[...v,dir+`Look around ${time(t.date)}. Sunset ${time(sun)}, moonset ${time(ms.date)}. Moon age ${age.toFixed(1)} h, ${arcl.toFixed(1)}° from the sun.`];
+}
+function draw(){
+  const out=$('out');out.textContent='';
+  if(!window.Astronomy){$('msg').textContent='The astronomy library did not load. Check your connection and reload.';return}
+  if(!$('d').value){$('msg').textContent='Choose a date to see results.';return}
+  for(const[name,lat,lon]of places){
+    const[c,verdict,detail]=check($('d').value,lat,lon),a=document.createElement('article');
+    for(const[tag,text,cls]of[['h2',name],['div',verdict,c],['p',detail]]){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;a.append(e)}
+    out.append(a);
+  }
+}
+$('d').onchange=draw;
+$('add').onclick=()=>{
+  const a=$('la').value.trim(),o=$('lo').value.trim(),la=Number(a),lo=Number(o);
+  if(!a||!o||!(Math.abs(la)<=60)||!(Math.abs(lo)<=180)){$('msg').textContent='Enter a latitude from -60 to 60 and a longitude from -180 to 180.';return}
+  $('msg').textContent='';places.unshift([`Your place (${la}, ${lo})`,la,lo]);draw();
+};
+draw();
+function fill(){const s=$('pl'),old=s.selectedOptions[0]?.text;s.textContent='';places.forEach((p,i)=>s.add(new Option(p[0],i,false,p[0]===old)))}
+function pray(){
+  const box=$('times');box.textContent='';
+  if(!window.Astronomy||!$('pd').value)return;
+  const A=Astronomy,[,lat,lon]=places[$('pl').value],obs=new A.Observer(lat,lon,0);
+  const noon=new Date(Date.parse($('pd').value+'T12:00:00Z')-lon/15*36e5),night=new Date(noon-432e5);
+  const dh=A.SearchHourAngle('Sun',obs,0,noon-108e5).time.date;
+  const dec=A.Equator('Sun',dh,obs,true,true).dec;
+  const asr=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R)))/R;
+  const f=x=>x?time(x.date):'not available';
+  const fajr=f(A.SearchAltitude('Sun',obs,1,night,1,-18));
+  const rows=[['Suhur ends (Fajr)',fajr],['Iftar (Maghrib)',f(A.SearchRiseSet('Sun',obs,-1,noon,1))]];
+  $('town').textContent=places[$('pl').value][0];
+  $('hijri').textContent=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.parse($('pd').value)+$('adj').value*864e5)).replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
+  const now=time(new Date()),today=$('pd').value===new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+  const next=today?rows.findIndex(r=>r[1]>now):-1;
+  for(const[i,[n,v]]of rows.entries()){const d=document.createElement('div');d.style.cssText='display:flex;justify-content:space-between;gap:1rem;border-radius:12px;padding:.65rem .75rem';if(i===next){d.style.background='var(--line)';d.style.fontWeight='600'}for(const x of[n,v]){const e=document.createElement('span');e.textContent=x;d.append(e)}box.append(d)}
+}
+$('pd').value=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+$('pl').onchange=$('pd').onchange=$('adj').onchange=pray;
+$('add').addEventListener('click',()=>{fill();pray()});
+fill();pray();
+</script>
+<script>
+(()=>{
+const main=document.querySelector('main'),el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent?.append(e);return e};
+const home=el('div');home.append(...main.childNodes);
+const nav=el('nav',null,main);nav.className='row';nav.style.marginBottom='1rem';
+const page=el('div');main.append(home,page);
+function qibla(){
+  const[name,lat,lon]=places[$('pl').value],a=lat*R,k=21.4225*R,d=(39.8262-lon)*R;
+  const b=(Math.atan2(Math.sin(d),Math.cos(a)*Math.tan(k)-Math.sin(a)*Math.cos(d))/R+360)%360;
+  el('h2','Qibla from '+name,page);
+  const c=el('div',null,page);c.style.cssText='width:11rem;height:11rem;border:1px solid var(--line);border-radius:50%;margin:1rem auto;position:relative;text-align:center';
+  el('div','N',c);const n=el('div','↑',c);n.style.cssText=`position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;transform:rotate(${b}deg)`;
+  el('p',`Face ${b.toFixed(0)}° clockwise from true north. Hold the phone flat, with its top pointing away from you. To change town, pick it on Home.`,page);
+  const btn=el('button','Start compass',page),status=el('p','',page);status.role='status';
+  btn.onclick=async()=>{
+    const D=window.DeviceOrientationEvent;let got=false;
+    try{if(!D||(D.requestPermission&&await D.requestPermission()!=='granted'))throw 0}catch(e){status.textContent='The compass is not allowed or not supported here. Use your phone’s compass app with the number above.';return}
+    const type='ondeviceorientationabsolute'in window?'deviceorientationabsolute':'deviceorientation';
+    const turn=e=>{
+      if(!c.isConnected){removeEventListener(type,turn);return}
+      const h=e.webkitCompassHeading??(e.absolute&&e.alpha!=null?(360-e.alpha)%360:null);
+      if(h==null)return;got=true;
+      c.style.transform=`rotate(${-h}deg)`;
+      const off=Math.abs((b-h+540)%360-180);
+      status.textContent=off<5?'You are facing the qibla.':'Turn until the arrow points to the top.';
+    };
+    addEventListener(type,turn);
+    setTimeout(()=>{if(!got)status.textContent='No compass reading. This phone or viewer may block it. Use your phone’s compass app with the number above.'},3000);
+  };
+}
+function duas(){
+  el('h2','Five duas',page);
+  for(const[t,ar,m]of[
+  ['Breaking the fast (Abu Dawud)','ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ','The thirst has gone, the veins are moistened and the reward is certain, if Allah wills.'],
+  ['Laylatul Qadr (Tirmidhi)','اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي','O Allah, You are pardoning and love to pardon, so pardon me.'],
+  ['Good in both worlds (Quran 2:201)','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ','Our Lord, give us good in this world and in the next, and protect us from the Fire.'],
+  ['Knowledge (Quran 20:114)','رَبِّ زِدْنِي عِلْمًا','My Lord, increase me in knowledge.'],
+  ['Parents and believers (Quran 14:41)','رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ','Our Lord, forgive me, my parents and the believers on the Day of Reckoning.']]){
+    const a=el('article',null,page);el('h2',t,a);const x=el('div',ar,a);x.dir='rtl';x.lang='ar';x.style.fontSize='1.4rem';el('p',m,a);
+  }
+}
+function calendar(){
+  el('h2','Hijri calendar 1448',page);el('p','Estimated. Moon sighting decides the real dates. Large numbers are Hijri days, small ones the ordinary date.',page);
+  const fm=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+  const names=['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Thani','Rajab','Sha‘ban','Ramadan','Shawwal','Dhul Qa‘dah','Dhul Hijjah'];
+  const watch={8:'Ramadan sighting',9:'Eid al-Fitr sighting',11:'Eid al-Adha: Dhul Hijjah sighting'};
+  const show=(t,o)=>new Date(t).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+  const[town,lat,lon]=places[$('pl').value];
+  let grid,month=0;
+  for(let t=Date.UTC(2026,4,1),i=0;i<460;i++,t+=864e5){
+    const p=Object.fromEntries(fm.formatToParts(new Date(t+$('adj').value*864e5)).map(x=>[x.type,x.value]));
+    if(parseInt(p.year)!==1448)continue;
+    if(+p.month!==month){
+      month=+p.month;const a=el('article',null,page);el('h2',names[month-1],a);
+      grid=el('div',null,a);grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:.25rem';
+      for(const d of['Su','Mo','Tu','We','Th','Fr','Sa'])el('small',d,grid);
+      for(let b=new Date(t).getUTCDay();b>0;b--)el('div',null,grid);
+    }
+    const c=el('div',p.day.replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]),grid);c.className='hd';el('small',show(t,{day:'numeric',month:'short'}),c).style.cssText='display:block;font-size:.65rem;color:var(--soft)';
+    if(+p.day===29&&watch[month]&&window.Astronomy){
+      const day=new Date(t).toISOString().slice(0,10),r=check(day,lat,lon);
+      el('p',`${watch[month]}: look on the evening of ${show(t,{day:'numeric',month:'long',year:'numeric'})}. ${town}: ${r[1]}.`,grid.parentNode).className=r[0];
+    }
+  }
+  el('p','Eid al-Adha is on 10 Dhul Hijjah. Eid al-Fitr is on 1 Shawwal.',page);
+}
+function about(){el('h2','About us',page);el('p','Started by Bright Fox to help the ummah prepare for Ramadan, and built with White Owl (Claude, an AI). It is a guide only. Follow your religious authority for moon announcements.',page)}
+function exit(){el('h2','Ramadan Mubarak',page);el('p','You can now close this page. Tap Home to come back.',page)}
+for(const[label,fn]of[['Home'],['Qibla direction',qibla],['5 duas',duas],['Hijri calendar',calendar],['About us',about],['Exit app',exit]]){
+  el('button',label,nav).onclick=()=>{page.textContent='';home.hidden=!!fn;fn?.();scrollTo(0,0)};
+}
+})();
+</script>
+</body>
+</html>
