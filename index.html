@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hilal: crescent visibility</title>
+<title>Hilal: East Africa Crescent</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#101936">
 <link rel="icon" href="icon-192.png">
@@ -50,15 +50,18 @@ h2{font-size:1.1rem;margin:0}article p{margin:0;font-size:.9rem}
 <article><h2>Intention for the fast</h2><p>Make the intention in your heart before Fajr for the Ramadan fast. Many scholars say no spoken wording is required.</p></article>
 <article><h2>When breaking the fast</h2><div lang="ar" dir="rtl" style="font-size:1.4rem">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</div><p><i>Dhahaba ẓ-ẓama’u wabtallati l-‘urūqu wa thabata l-ajru in shā’ Allāh.</i></p><p>The thirst has gone, the veins are moistened and the reward is certain, if Allah wills. (Abu Dawud)</p></article>
 <p>Fajr uses 18° (Muslim World League). Suhur ends at Fajr. Check these against your local mosque timetable.</p>
-<p>Uses the Yallop (1997) visibility criterion. Times are East Africa Time (UTC+3). It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.</p>
+<p>Uses the Yallop (1997) visibility criterion. Times are East Africa Time (UTC+3), except Kigali (UTC+2). It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
-const places=[['Kitui',-1.37,38.01],['Nairobi',-1.29,36.82],['Mombasa',-4.04,39.67],['Lamu',-2.27,40.90],['Garissa',-0.45,39.65],['Mandera',3.94,41.86],['Kisumu',-0.09,34.77],['Dar es Salaam',-6.79,39.21],['Makkah, for comparison',21.42,39.83]];
+const places=[['Kitui',-1.37,38.01],['Nairobi',-1.29,36.82],['Mombasa',-4.04,39.67],['Lamu',-2.27,40.90],['Garissa',-0.45,39.65],['Mandera',3.94,41.86],['Kisumu',-0.09,34.77],['Dar es Salaam',-6.79,39.21],['Kampala',0.35,32.58],['Kigali',-1.94,30.06],['Arusha',-3.39,36.68],['Zanzibar',-6.17,39.20],['Makkah, for comparison',21.42,39.83]];
 const $=id=>document.getElementById(id),R=Math.PI/180;
-const time=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'});
+const time=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:zone});
+let zone='Africa/Nairobi';
+const zoneOf=lon=>lon===30.06?'Africa/Kigali':'Africa/Nairobi';
 function vec(body,t){const A=Astronomy;return A.RotateVector(A.Rotation_EQJ_EQD(t),A.GeoVector(body,t,true))}
 function check(date,lat,lon){
+  zone=zoneOf(lon);
   const A=Astronomy,obs=new A.Observer(lat,lon,0);
   const noon=new Date(Date.parse(date+'T12:00:00Z')-lon/15*36e5);
   const ss=A.SearchRiseSet('Sun',obs,-1,noon,1),ms=A.SearchRiseSet('Moon',obs,-1,noon,1);
@@ -97,10 +100,12 @@ $('add').onclick=()=>{
 };
 draw();
 function fill(){const s=$('pl'),old=s.selectedOptions[0]?.text;s.textContent='';places.forEach((p,i)=>s.add(new Option(p[0],i,false,p[0]===old)))}
-function pray(){
+function pray(){try{prayNow()}catch(e){$('times').textContent='Could not calculate times: '+e.message}}
+function prayNow(){
   const box=$('times');box.textContent='';
-  if(!window.Astronomy||!$('pd').value)return;
-  const A=Astronomy,[,lat,lon]=places[$('pl').value],obs=new A.Observer(lat,lon,0);
+  if(!window.Astronomy){box.textContent='Times could not load. Open the live web link with internet on.';return}
+  if(!$('pd').value)return;
+  const A=Astronomy,[,lat,lon]=places[$('pl').value],obs=new A.Observer(lat,lon,0);zone=zoneOf(lon);
   const noon=new Date(Date.parse($('pd').value+'T12:00:00Z')-lon/15*36e5),night=new Date(noon-432e5);
   const dh=A.SearchHourAngle('Sun',obs,0,noon-108e5).time.date;
   const dec=A.Equator('Sun',dh,obs,true,true).dec;
@@ -192,6 +197,6 @@ for(const[label,fn]of[['Home'],['Qibla direction',qibla],['5 duas',duas],['Hijri
 }
 })();
 </script>
-<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>
