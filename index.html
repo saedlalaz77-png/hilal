@@ -110,6 +110,12 @@ function fasting(day,lat,lon){
   const H=a=>Math.acos((Math.sin(a*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec)))/rad/15;
   return[['Suhur ends (Fajr)',base+(noon-H(-18))*36e5],['Iftar (Maghrib)',base+(noon+H(-0.833))*36e5]];
 }
+function hijriText(ms){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+  const m=['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Thani','Rajab','Sha‘ban','Ramadan','Shawwal','Dhul Qa‘dah','Dhul Hijjah'];
+  const ar=v=>String(parseInt(v)).replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
+  return `${ar(p.day)} ${m[p.month-1]} ${ar(p.year)}`;
+}
 function fill(){const s=$('pl'),old=s.selectedOptions[0]?.text;s.textContent='';places.forEach((p,i)=>s.add(new Option(p[0],i,false,p[0]===old)))}
 function pray(){try{prayNow()}catch(e){$('times').textContent='Could not calculate times: '+(e.message||e)}}
 function prayNow(){
@@ -118,7 +124,7 @@ function prayNow(){
   const[,lat,lon]=places[$('pl').value];zone=zoneOf(lon);
   const rows=fasting($('pd').value,lat,lon).map(([n,ms])=>[n,time(new Date(ms+30000))]);
   $('town').textContent=places[$('pl').value][0];
-  $('hijri').textContent=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.parse($('pd').value)+$('adj').value*864e5)).replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
+  $('hijri').textContent=hijriText(Date.parse($('pd').value)+$('adj').value*864e5);
   const now=time(new Date()),today=$('pd').value===new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
   const next=today?rows.findIndex(r=>r[1]>now):-1;
   for(const[i,[n,v]]of rows.entries()){const d=document.createElement('div');d.style.cssText='display:flex;justify-content:space-between;gap:1rem;border-radius:12px;padding:.65rem .75rem';if(i===next){d.style.background='var(--line)';d.style.fontWeight='600'}for(const x of[n,v]){const e=document.createElement('span');e.textContent=x;d.append(e)}box.append(d)}
