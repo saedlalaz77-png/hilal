@@ -99,20 +99,24 @@ $('add').onclick=()=>{
   $('msg').textContent='';places.unshift([`Your place (${la}, ${lo})`,la,lo]);draw();
 };
 draw();
+function fasting(day,lat,lon){
+  const rad=Math.PI/180,base=Date.parse(day+'T00:00:00Z');
+  const n=(base+(12-lon/15)*36e5-Date.UTC(2000,0,1,12))/864e5;
+  const g=(357.529+0.98560028*n)*rad,q=280.459+0.98564736*n;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*rad,e=(23.439-0.00000036*n)*rad;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/rad/15,dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const eq=((((q/15-ra)%24)+36)%24)-12;
+  const noon=12-lon/15-eq;
+  const H=a=>Math.acos((Math.sin(a*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec)))/rad/15;
+  return[['Suhur ends (Fajr)',base+(noon-H(-18))*36e5],['Iftar (Maghrib)',base+(noon+H(-0.833))*36e5]];
+}
 function fill(){const s=$('pl'),old=s.selectedOptions[0]?.text;s.textContent='';places.forEach((p,i)=>s.add(new Option(p[0],i,false,p[0]===old)))}
-function pray(){try{prayNow()}catch(e){$('times').textContent='Could not calculate times: '+e.message}}
+function pray(){try{prayNow()}catch(e){$('times').textContent='Could not calculate times: '+(e.message||e)}}
 function prayNow(){
   const box=$('times');box.textContent='';
-  if(!window.Astronomy){box.textContent='Times could not load. Open the live web link with internet on.';return}
   if(!$('pd').value)return;
-  const A=Astronomy,[,lat,lon]=places[$('pl').value],obs=new A.Observer(lat,lon,0);zone=zoneOf(lon);
-  const noon=new Date(Date.parse($('pd').value+'T12:00:00Z')-lon/15*36e5),night=new Date(noon-432e5);
-  const dh=A.SearchHourAngle('Sun',obs,0,noon-108e5).time.date;
-  const dec=A.Equator('Sun',dh,obs,true,true).dec;
-  const asr=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R)))/R;
-  const f=x=>x?time(x.date):'not available';
-  const fajr=f(A.SearchAltitude('Sun',obs,1,night,1,-18));
-  const rows=[['Suhur ends (Fajr)',fajr],['Iftar (Maghrib)',f(A.SearchRiseSet('Sun',obs,-1,noon,1))]];
+  const[,lat,lon]=places[$('pl').value];zone=zoneOf(lon);
+  const rows=fasting($('pd').value,lat,lon).map(([n,ms])=>[n,time(new Date(ms+30000))]);
   $('town').textContent=places[$('pl').value][0];
   $('hijri').textContent=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.parse($('pd').value)+$('adj').value*864e5)).replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
   const now=time(new Date()),today=$('pd').value===new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
