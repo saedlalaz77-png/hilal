@@ -13,12 +13,20 @@
 [lang=ar],#hijri,.hd{font-family:Amiri,'Traditional Arabic',serif}
 .hd{font-size:1.5rem}.hd small{font-family:system-ui,sans-serif}
 #hijri{font-size:1.4rem}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef1f8;--ink:#17213f;--soft:#586283;--line:#c9cfe0;--yes:#12714f;--maybe:#8a5a00;--no:#a23345}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef1f8;--card:#fff;--ink:#17213f;--soft:#586283;--line:#c9cfe0;--yes:#12714f;--maybe:#8a5a00;--no:#a23345}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101936;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#101936;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101936;--card:#18224a;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101936;--card:#18224a;--ink:#eef0f8;--soft:#a6aecb;--line:#2e3a63;--yes:#64d3a6;--maybe:#f0c05a;--no:#f08a98}
 *{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+html{font-size:var(--fs,100%)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+.hero{background:radial-gradient(circle at 85% 15%,#f0c05a33 0 12%,transparent 13%),linear-gradient(135deg,#243a7a,#101936);color:#eef0f8;border-radius:24px;padding:1.5rem 1.25rem;margin-bottom:1rem;text-align:center}
+.hero p{color:#c8cee6;margin:.25rem 0}.hero .big{font-size:1.9rem;color:#f0c05a;font-family:Amiri,serif}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem .5rem;text-align:center;font-weight:600}.tile span{display:block;font-size:1.9rem}
+.seg{display:flex;gap:.4rem;flex-wrap:wrap}.seg button.on{background:var(--ink);color:var(--bg)}
+.notrans .tr{display:none}
 main{max-width:34rem;margin:auto;padding:1.25rem}
 h1{font:600 2rem/1.15 Georgia,serif;margin:0 0 .25rem}
 p{color:var(--soft);margin:.25rem 0 1rem}
@@ -32,12 +40,16 @@ h2{font-size:1.1rem;margin:0}article p{margin:0;font-size:.9rem}
 </head>
 <body>
 <main>
+<section id="v-times" hidden>
 <h2>Suhur and iftar</h2>
 <p>Method: Fajr at 18°, iftar at sunset.</p>
 <label for="pl">Place</label><select id="pl" style="font:inherit;max-width:100%;padding:.5rem"></select>
 <label for="pd">Day</label><input type="date" id="pd">
 <label for="adj">Islamic date</label><select id="adj" style="font:inherit;max-width:100%;padding:.5rem"><option value="-1">One day after the Saudi calendar</option><option value="0">Same as the Saudi calendar</option></select>
 <div style="border:1px solid var(--line);border-radius:24px;padding:1rem .75rem;margin:1rem 0 1.5rem"><h2 id="town" style="text-align:center"></h2><div id="hijri" style="text-align:center;margin:.5rem 0 .75rem;font-weight:600"></div><div id="times"></div></div>
+<p>Fajr uses 18° (Muslim World League). Suhur ends at Fajr. Check these against your local mosque timetable.</p>
+</section>
+<section id="v-moon" hidden>
 <h1>Can we see the hilal?</h1>
 <p>Choose the evening you plan to look, usually the 29th of the Islamic month.</p>
 <label for="d">Evening</label>
@@ -46,11 +58,8 @@ h2{font-size:1.1rem;margin:0}article p{margin:0;font-size:.9rem}
 <div class="row"><input id="la" inputmode="text" placeholder="-1.29" aria-label="Latitude"><input id="lo" inputmode="text" placeholder="36.82" aria-label="Longitude"><button id="add">Add place</button></div>
 <p id="msg" role="status"></p>
 <div id="out"></div>
-<h2>Duas for fasting</h2>
-<article><h2>Intention for the fast</h2><p>Make the intention in your heart before Fajr for the Ramadan fast. Many scholars say no spoken wording is required.</p></article>
-<article><h2>When breaking the fast</h2><div lang="ar" dir="rtl" style="font-size:1.4rem">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</div><p><i>Dhahaba ẓ-ẓama’u wabtallati l-‘urūqu wa thabata l-ajru in shā’ Allāh.</i></p><p>The thirst has gone, the veins are moistened and the reward is certain, if Allah wills. (Abu Dawud)</p></article>
-<p>Fajr uses 18° (Muslim World League). Suhur ends at Fajr. Check these against your local mosque timetable.</p>
 <p>Uses the Yallop (1997) visibility criterion. Times are East Africa Time (UTC+3), except Kigali (UTC+2). It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.</p>
+</section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
@@ -137,16 +146,38 @@ fill();pray();
 <script>
 (()=>{
 const main=document.querySelector('main'),el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent?.append(e);return e};
-const home=el('div');home.append(...main.childNodes);
-const nav=el('nav',null,main);nav.className='row';nav.style.marginBottom='1rem';
-const page=el('div');main.append(home,page);
+const vt=$('v-times'),vm=$('v-moon'),dash=el('div'),page=el('div'),back=el('button','← Home');
+main.prepend(back);main.append(dash,page);
+let S={size:100,theme:'auto',tr:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('hilal-settings')||'{}'))}catch(e){}
+function apply(){const r=document.documentElement;r.style.setProperty('--fs',S.size+'%');S.theme==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',S.theme);document.body.classList.toggle('notrans',!S.tr);try{localStorage.setItem('hilal-settings',JSON.stringify(S))}catch(e){}}
+apply();
+function seg(title,opts,key){
+  el('label',title,page);const d=el('div',null,page);d.className='seg';
+  for(const[l,v]of opts){const x=el('button',l,d);x.className=S[key]===v?'on':'';x.onclick=()=>{S[key]=v;apply();[...d.children].forEach(c=>c.className=c===x?'on':'')}}
+}
+function settings(){el('h2','Settings',page);seg('Text size',[['Small',90],['Medium',100],['Large',120],['Extra large',140]],'size');seg('Theme',[['Auto','auto'],['Light','light'],['Dark','dark']],'theme');seg('Translations of duas',[['On',true],['Off',false]],'tr')}
+function hero(){
+  dash.textContent='';const h=el('div',null,dash);h.className='hero';
+  const[name,lat,lon]=places[$('pl').value]||places[0];zone=zoneOf(lon);
+  const day=new Date().toLocaleDateString('en-CA',{timeZone:zone}),f=fasting(day,lat,lon).map(r=>time(new Date(r[1]+30000)));
+  el('p','Assalamu alaikum 🌙',h);el('div',hijriText(Date.parse(day)+$('adj').value*864e5),h).className='big';
+  el('p',`${name}: suhur ends ${f[0]}, iftar ${f[1]}`,h);
+  const g=el('div',null,dash);g.className='grid';
+  for(const[e,l,n,fn]of[['🕋','Suhur & iftar','times'],['🔭','Moon checker','moon'],['🧭','Qibla','qibla',qibla],['🤲','5 duas','duas',duas],['📅','Hijri calendar','cal',calendar],['⚙️','Settings','set',settings],['ℹ️','About us','about',about],['🚪','Exit app','exit',exit]]){
+    const t=el('button',null,g);t.className='tile';el('span',e,t);t.append(l);t.onclick=()=>show(n,fn);
+  }
+}
+function show(n,fn){page.textContent='';dash.hidden=n!=='home';vt.hidden=n!=='times';vm.hidden=n!=='moon';back.hidden=n==='home';if(n==='home')hero();fn?.();scrollTo(0,0)}
+back.onclick=()=>show('home');
+
 function qibla(){
   const[name,lat,lon]=places[$('pl').value],a=lat*R,k=21.4225*R,d=(39.8262-lon)*R;
   const b=(Math.atan2(Math.sin(d),Math.cos(a)*Math.tan(k)-Math.sin(a)*Math.cos(d))/R+360)%360;
   el('h2','Qibla from '+name,page);
   const c=el('div',null,page);c.style.cssText='width:11rem;height:11rem;border:1px solid var(--line);border-radius:50%;margin:1rem auto;position:relative;text-align:center';
   el('div','N',c);const n=el('div','↑',c);n.style.cssText=`position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;transform:rotate(${b}deg)`;
-  el('p',`Face ${b.toFixed(0)}° clockwise from true north. Hold the phone flat, with its top pointing away from you. To change town, pick it on Home.`,page);
+  el('p',`Face ${b.toFixed(0)}° clockwise from true north. Hold the phone flat, with its top pointing away from you. To change town, pick it in Suhur & iftar.`,page);
   const btn=el('button','Start compass',page),status=el('p','',page);status.role='status';
   btn.onclick=async()=>{
     const D=window.DeviceOrientationEvent;let got=false;
@@ -165,14 +196,14 @@ function qibla(){
   };
 }
 function duas(){
-  el('h2','Five duas',page);
+  el('h2','Five duas',page);{const a=el('article',null,page);el('h2','Intention for the fast',a);el('p','Make the intention in your heart before Fajr. Many scholars say no spoken wording is required.',a).className='tr'}
   for(const[t,ar,m]of[
   ['Breaking the fast (Abu Dawud)','ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ','The thirst has gone, the veins are moistened and the reward is certain, if Allah wills.'],
   ['Laylatul Qadr (Tirmidhi)','اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي','O Allah, You are pardoning and love to pardon, so pardon me.'],
   ['Good in both worlds (Quran 2:201)','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ','Our Lord, give us good in this world and in the next, and protect us from the Fire.'],
   ['Knowledge (Quran 20:114)','رَبِّ زِدْنِي عِلْمًا','My Lord, increase me in knowledge.'],
   ['Parents and believers (Quran 14:41)','رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ','Our Lord, forgive me, my parents and the believers on the Day of Reckoning.']]){
-    const a=el('article',null,page);el('h2',t,a);const x=el('div',ar,a);x.dir='rtl';x.lang='ar';x.style.fontSize='1.4rem';el('p',m,a);
+    const a=el('article',null,page);el('h2',t,a);const x=el('div',ar,a);x.dir='rtl';x.lang='ar';x.style.fontSize='1.4rem';el('p',m,a).className='tr';
   }
 }
 function calendar(){
@@ -202,9 +233,7 @@ function calendar(){
 }
 function about(){el('h2','About us',page);el('p','Started by Bright Fox to help the ummah prepare for Ramadan, and built with White Owl (Claude, an AI). It is a guide only. Follow your religious authority for moon announcements.',page)}
 function exit(){el('h2','Ramadan Mubarak',page);el('p','You can now close this page. Tap Home to come back.',page)}
-for(const[label,fn]of[['Home'],['Qibla direction',qibla],['5 duas',duas],['Hijri calendar',calendar],['About us',about],['Exit app',exit]]){
-  el('button',label,nav).onclick=()=>{page.textContent='';home.hidden=!!fn;fn?.();scrollTo(0,0)};
-}
+show('home');
 })();
 </script>
 <script>try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch(e){}</script>
