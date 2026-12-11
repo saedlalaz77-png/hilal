@@ -231,7 +231,7 @@ function calendar(){
   }
   el('p','Eid al-Adha is on 10 Dhul Hijjah. Eid al-Fitr is on 1 Shawwal.',page);
 }
-function about(){el('h2','About us',page);el('p','Started by Bright Fox to help the ummah prepare for Ramadan, and built with White Owl (Claude, an AI). It is a guide only. Follow your religious authority for moon announcements.',page)}
+function about(){el('h2','About us',page);for(const t of['Started by KITUI KHAIRAT GROUP to help the ummah prepare for Ramadan, and built with White Owl.','It uses the Yallop (1997) visibility criterion. It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.','It is a guide only. Follow your religious authority for moon announcements.'])el('p',t,page)}
 function exit(){el('h2','Ramadan Mubarak',page);el('p','You can now close this page. Tap Home to come back.',page)}
 show('home');
 })();
