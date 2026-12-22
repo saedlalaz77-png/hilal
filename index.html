@@ -245,7 +245,7 @@ fill();fillMp();pray();
 <script>
 (()=>{
 const main=document.querySelector('main'),el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent?.append(e);return e};
-const vt=$('v-times'),vm=$('v-moon'),dash=el('div'),page=el('div'),back=el('button','← Home');
+const vt=$('v-times'),vm=$('v-moon'),dash=el('div'),page=el('div'),back=el('button','');back.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';back.setAttribute('aria-label','Back');back.style.cssText='width:2.6rem;height:2.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;margin-bottom:.5rem;';
 main.prepend(back);main.append(dash,page);
 let S={size:100,theme:'auto',tr:true,h24:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hilal-settings')||'{}'))}catch(e){}
@@ -295,8 +295,11 @@ function hero(){
   el('div','◆ ✦ ◆',b).className='orn';
 }
 let camStop=()=>{};
-function show(n,fn){camStop();camStop=()=>{};page.textContent='';dash.hidden=n!=='home';vt.hidden=n!=='times';vm.hidden=n!=='moon';back.hidden=n==='home';if(n==='home')hero();if(n==='times')pray();if(n==='moon'){fillMp();draw()}fn?.();scrollTo(0,0)}
-back.onclick=()=>show('home');
+let cur='home';const views={};
+function show(n,fn){views[n]=fn;if(n!==cur)history.pushState({v:n},'');render(n,fn)}
+function render(n,fn){cur=n;camStop();camStop=()=>{};page.textContent='';dash.hidden=n!=='home';vt.hidden=n!=='times';vm.hidden=n!=='moon';back.hidden=n==='home';if(n==='home')hero();if(n==='times')pray();if(n==='moon'){fillMp();draw()}fn?.();scrollTo(0,0)}
+back.onclick=()=>{if(history.state&&history.state.v&&history.state.v!=='home')history.back();else render('home')};
+addEventListener('popstate',e=>{const n=e.state&&e.state.v||'home';render(n,views[n])});
 
 function qibla(){
   const[name,lat,lon]=places[$('pl').value],a=lat*R,k=21.4225*R,d=(39.8262-lon)*R;
@@ -395,11 +398,11 @@ function camera(){
   const vid=el('video',null,st);vid.setAttribute('playsinline','');vid.muted=true;vid.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
   const mk=(h)=>{const d=el('div',null,st);d.style.cssText='position:absolute;transform:translate(-50%,-50%);display:none;text-align:center;color:#fff;font-size:.7rem';d.innerHTML=h;return d};
   const hl=el('div',null,st);hl.style.cssText='position:absolute;left:0;right:0;height:2px;background:#5b9bf5;display:none';
-  const mm=mk(moonIcon(moonPhaseDeg(Date.now()),44)+'<div>Moon</div>'),sm=mk('<div style="font-size:2rem">☀️</div><div>Sun</div>');
+  const ph=moonPhaseDeg(Date.now()),mm=mk(moonIcon(ph,44)+'<div>Moon</div>'),sm=mk('<div style="font-size:2rem">☀️</div><div>Sun</div>');
   const hint=el('div',null,st);hint.style.cssText='position:absolute;top:8px;left:8px;right:8px;text-align:center;color:#fff;background:#0008;border-radius:12px;padding:.3rem;font-weight:600';hint.textContent='Tap Start, allow the camera and sensors.';
   const info=el('div',null,page);info.className='vd';
   const btn=el('button','Start',st);btn.style.cssText='position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;padding:.7rem 2.2rem;border:none;border-radius:999px;background:#e0b862;color:#17213f;font-weight:700;font-size:1.05rem;box-shadow:0 2px 10px #0006';
-  let stream,type,v=null,sp,t0=0,timer;const hf=50,vf=65;
+  let stream,type,v=null,sp,t0=0,timer,mrot=0;const hf=50,vf=65;
   const put=(m,dAz,dAlt)=>{const W=st.clientWidth,Hh=st.clientHeight,x=W/2+dAz/hf*W,y=Hh/2-dAlt/vf*Hh;m.style.display=(Math.abs(dAz)<hf/2+8&&Math.abs(dAlt)<vf/2+8)?'block':'none';m.style.left=x+'px';m.style.top=y+'px'};
   const pos=()=>{const ms=Date.now();sp={m:moonNow(ms,lat,lon),s:sunNow(ms,lat,lon)};
     info.textContent='';
@@ -411,7 +414,31 @@ function camera(){
     hl.style.display='block';hl.style.top=(H/2+alt/vf*H)+'px';
     const dz=d(sp.m.az),da=sp.m.alt-alt;put(mm,dz,da);put(sm,d(sp.s.az),sp.s.alt-alt);
     mm.style.opacity=sp.m.alt<0?.4:1;
+    {const r=Math.PI/180,hs=sp.s.alt*r,hm=sp.m.alt*r,dz=(sp.s.az-sp.m.az)*r,chi=Math.atan2(Math.cos(hs)*Math.sin(dz),Math.sin(hs)*Math.cos(hm)-Math.cos(hs)*Math.sin(hm)*Math.cos(dz))/r;
+     mrot=chi-(ph<180?90:270);mm.firstChild.style.transform=`rotate(${mrot.toFixed(0)}deg)`}
     hint.textContent=sp.m.alt<0?`The moon is below the horizon now (${sp.m.alt.toFixed(0)}°).`:(Math.abs(dz)<hf/2*.9&&Math.abs(da)<vf/2*.9)?'The moon should be in view.':`Turn ${dz>0?'right':'left'} ${Math.abs(dz).toFixed(0)}° and tilt ${da>0?'up':'down'} ${Math.abs(da).toFixed(0)}°`;
+  };
+  const cap=el('button',null,st);cap.hidden=true;cap.setAttribute('aria-label','Capture photo');cap.style.cssText='position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#ffffff55;box-shadow:0 2px 10px #0006';
+  cap.onclick=async()=>{
+    zone=zoneOf(lon);const k=Math.min(2,1600/st.clientWidth),W=Math.round(st.clientWidth*k),Hh=Math.round(st.clientHeight*k),c=document.createElement('canvas');c.width=W;c.height=Hh;const x=c.getContext('2d');
+    if(vid.videoWidth){const vw=vid.videoWidth,vh=vid.videoHeight,cr=W/Hh;let sw=vw,sh=vh;if(vw/vh>cr)sw=vh*cr;else sh=vw/cr;x.drawImage(vid,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,Hh)}
+    else{const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#060a1e');g.addColorStop(1,'#16224f');x.fillStyle=g;x.fillRect(0,0,W,Hh)}
+    if(hl.style.display!=='none'){x.fillStyle='#5b9bf5';x.fillRect(0,parseFloat(hl.style.top)*k-1.5,W,3)}
+    x.textAlign='center';x.fillStyle='#fff';x.font=`${12*k}px sans-serif`;
+    if(sm.style.display==='block'){x.font=`${32*k}px sans-serif`;x.fillText('☀️',parseFloat(sm.style.left)*k,parseFloat(sm.style.top)*k);x.font=`${12*k}px sans-serif`}
+    if(mm.style.display==='block'){
+      const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(moonIcon(ph,44).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));await im.decode().catch(()=>{});
+      const cx=parseFloat(mm.style.left)*k,cy=(parseFloat(mm.style.top)-mm.offsetHeight/2+22)*k;
+      x.save();x.globalAlpha=sp&&sp.m.alt<0?.4:1;x.translate(cx,cy);x.rotate(mrot*Math.PI/180);x.drawImage(im,-22*k,-22*k,44*k,44*k);x.restore();x.fillText('Moon',cx,cy+34*k);
+    }
+    if(sp){x.fillStyle='#000a';x.fillRect(0,Hh-66*k,W,66*k);x.fillStyle='#fff';x.textAlign='left';x.font=`${13*k}px sans-serif`;
+      x.fillText(`Moon: altitude ${sp.m.alt.toFixed(1)}°, direction ${DIRS[Math.round(sp.m.az/22.5)%16]} ${sp.m.az.toFixed(0)}°`,10*k,Hh-44*k);
+      x.fillText(`${name}, ${new Date().toLocaleString('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short'})}`,10*k,Hh-26*k);
+      x.fillText('Hilal: East Africa Crescent. A guide, not a sighting.',10*k,Hh-8*k)}
+    c.toBlob(b=>{if(!b){hint.textContent='Could not save the picture.';return}
+      const f='hilal-moon-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.jpg',a=document.createElement('a');
+      a.href=URL.createObjectURL(b);a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      hint.textContent='Saved '+f+'. Look in Downloads, or the Gallery’s Download album.'},'image/jpeg',.92);
   };
   let src='',cnt=0,evc=0,stopS=()=>{};
   const feed=n=>{cnt++;v=v?v.map((x,i)=>x*.8+n[i]*.2):n;const now=performance.now();if(now-t0>40){t0=now;frame()}};
@@ -425,6 +452,7 @@ function camera(){
     btn.hidden=true;
     try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission&&await D.requestPermission()!=='granted')throw 0}catch(e){hint.textContent='Motion sensors are not allowed. Allow them in your browser settings.';btn.hidden=false;return}
     try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});vid.srcObject=stream;await vid.play()}catch(e){hint.textContent='Camera not available, showing a sky view instead.'}
+    cap.hidden=false;
     if('AbsoluteOrientationSensor'in window){
       try{const o=new AbsoluteOrientationSensor({frequency:30,referenceFrame:'screen'});
         o.onreading=()=>{const[x,y,z,w]=o.quaternion;if(!src||src==='AbsoluteOrientationSensor'){src='AbsoluteOrientationSensor';feed([-2*(x*z+w*y),-2*(y*z-w*x),-(1-2*(x*x+y*y))])}};
@@ -439,7 +467,7 @@ function camera(){
 }
 function about(){el('h2','About us',page);for(const t of['Started by KITUI KHAIRAT GROUP to help the ummah prepare for Ramadan, and built with White Owl.','It uses the Yallop (1997) visibility criterion. It assumes a clear sky and flat horizon, and predicts what is possible. It does not replace a witness or your religious authority.','It is a guide only. Follow your religious authority for moon announcements.'])el('p',t,page)}
 function exit(){el('h2','Ramadan Mubarak',page);el('p','You can now close this page. Tap Home to come back.',page)}
-show('home');
+history.replaceState({v:'home'},'');render('home');
 })();
 </script>
 <script>try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch(e){}</script>
